@@ -1,0 +1,9 @@
+# Programas compilados
+Lab1_Shell/shell
+Lab2_Philosophers/philosophers
+Lab3_Malloc/malloc
+Lab4_FileSystem/filesystem
+Lab5_RobotScheduler/robot
+
+# Discos do Lab 4
+*.img
