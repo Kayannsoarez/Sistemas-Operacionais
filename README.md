@@ -51,6 +51,17 @@ O sistema operacional fica entre os programas e o hardware. Ele divide a CPU, a 
 |---|---|---|
 | [Escalonamento](02_Processos/12_Scheduling.c) | Simulador | FCFS, SJF, Round Robin e prioridade com os mesmos processos |
 
+## 3. Deadlocks
+
+Em um deadlock, um grupo de processos espera para sempre, cada um por um recurso que está com outro do grupo.
+
+| Programa | Tipo | O que mostra |
+|---|---|---|
+| [Deadlock](03_Deadlocks/01_Deadlock.c) | Real | Duas threads travam de verdade, e o programa percebe |
+| [Prevenção](03_Deadlocks/02_Prevention.c) | Real | O mesmo caso sem travar, pegando os recursos sempre na mesma ordem |
+| [Detecção e recuperação](03_Deadlocks/03_Detection.c) | Simulador | Encontra o ciclo de espera e encerra um processo para liberar os outros |
+| [Algoritmo do banqueiro](03_Deadlocks/04_Banker.c) | Simulador | Só entrega um recurso se todos ainda conseguirem terminar |
+
 ## Como executar
 
 É preciso ter o Linux com o `gcc` instalado. Entre na pasta, compile e execute:
