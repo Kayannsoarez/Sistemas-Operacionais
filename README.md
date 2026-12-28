@@ -62,6 +62,37 @@ Em um deadlock, um grupo de processos espera para sempre, cada um por um recurso
 | [Detecção e recuperação](03_Deadlocks/03_Detection.c) | Simulador | Encontra o ciclo de espera e encerra um processo para liberar os outros |
 | [Algoritmo do banqueiro](03_Deadlocks/04_Banker.c) | Simulador | Só entrega um recurso se todos ainda conseguirem terminar |
 
+## 4. Memória
+
+O sistema decide onde cada processo fica na memória, e o que fazer quando não cabe tudo.
+
+| Programa | Tipo | O que mostra |
+|---|---|---|
+| [Alocação](04_Memoria/01_Allocation.c) | Simulador | First fit, best fit e worst fit, e como a memória fica fragmentada |
+| [Swapping](04_Memoria/02_Swapping.c) | Simulador | Processos indo para o disco e voltando, e quanto isso atrasa a CPU |
+| [Paginação](04_Memoria/03_Paging.c) | Simulador | Endereço virtual virando físico, com a tabela de páginas e a TLB |
+| [Substituição de páginas](04_Memoria/04_PageReplacement.c) | Simulador | FIFO, LRU, relógio e ótimo, com a anomalia de Belady |
+| [Segmentação](04_Memoria/05_Segmentation.c) | Simulador | Base, limite, permissões e a falha de segmentação |
+
+## 5. Entrada e Saída
+
+Os dispositivos são muito mais lentos que a CPU. O sistema tenta não desperdiçar esse tempo.
+
+| Programa | Tipo | O que mostra |
+|---|---|---|
+| [Espera ocupada e interrupção](05_Entrada_Saida/01_PollingInterrupt.c) | Real | Quanto de CPU se gasta esperando um sensor, com um sinal no lugar da interrupção |
+| [Escalonamento de disco](05_Entrada_Saida/02_DiskScheduling.c) | Simulador | FCFS, SSTF, SCAN e C-SCAN, com a distância e a maior espera |
+
+## 6. Sistemas de Arquivos
+
+O sistema organiza os blocos do disco em arquivos e pastas, e controla quem pode acessar cada um.
+
+| Programa | Tipo | O que mostra |
+|---|---|---|
+| [Diretório](06_Sistemas_Arquivos/01_Directory.c) | Real | Um `ls -l` simples, com o que fica guardado no i-node |
+| [Alocação de blocos](06_Sistemas_Arquivos/02_BlockAllocation.c) | Simulador | Contígua, encadeada (FAT) e com i-node |
+| [Controle de acesso](06_Sistemas_Arquivos/03_AccessControl.c) | Simulador | Permissões do Unix e lista de acesso (ACL) |
+
 ## Como executar
 
 É preciso ter o Linux com o `gcc` instalado. Entre na pasta, compile e execute:
