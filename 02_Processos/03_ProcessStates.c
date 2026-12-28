@@ -17,61 +17,61 @@
 #include <unistd.h>
 
 // Retorna a letra do estado ou '?' se o processo não existir mais
-char lerEstado(pid_t processo){
-  char caminho[64], linha[512], *fim;
-  char estado = '?';
-  FILE *arquivo;
+char read_state(pid_t process){
+  char path[64], line[512], *end;
+  char state = '?';
+  FILE *file;
 
-  snprintf(caminho,sizeof(caminho),"/proc/%d/stat",processo);
-  arquivo = fopen(caminho,"r");
-  if(arquivo==NULL){
+  snprintf(path,sizeof(path),"/proc/%d/stat",process);
+  file = fopen(path,"r");
+  if(file==NULL){
     return '?';
   }
 
   // A linha é "numero (nome) estado ...". O nome pode ter espaços
-  if(fgets(linha,sizeof(linha),arquivo)!=NULL){
-    fim = strrchr(linha,')');
-    if(fim!=NULL){
-      sscanf(fim+1," %c",&estado);
+  if(fgets(line,sizeof(line),file)!=NULL){
+    end = strrchr(line,')');
+    if(end!=NULL){
+      sscanf(end+1," %c",&state);
     }
   }
-  fclose(arquivo);
+  fclose(file);
 
-  return estado;
+  return state;
 }
 
 // A mudança não é imediata, então espera até 2 segundos pelo estado
-void mostrarEstado(pid_t processo, char esperado, char *situacao){
-  char estado = lerEstado(processo);
+void print_state(pid_t process, char expected, char *description){
+  char state = read_state(process);
 
-  for(int i=0;i<200 && estado!=esperado;i++){
+  for(int i=0;i<200 && state!=expected;i++){
     usleep(10000);
-    estado = lerEstado(processo);
+    state = read_state(process);
   }
-  printf("%c   %s\n",estado,situacao);
+  printf("%c   %s\n",state,description);
 }
 
 int main() {
-  int canal[2];
-  char letra = 'x';
-  pid_t filho;
+  int channel[2];
+  char letter = 'x';
+  pid_t child;
 
-  if(pipe(canal)==-1){
+  if(pipe(channel)==-1){
     perror("pipe");
     return 1;
   }
 
-  filho = fork();
-  if(filho==-1){
+  child = fork();
+  if(child==-1){
     perror("fork");
     return 1;
   }
 
-  if(filho==0){
-    close(canal[1]);
+  if(child==0){
+    close(channel[1]);
 
     // Fica bloqueado até o pai mandar uma letra
-    if(read(canal[0],&letra,1)!=1){
+    if(read(channel[0],&letter,1)!=1){
       _exit(1);
     }
 
@@ -80,29 +80,29 @@ int main() {
     }
   }
 
-  close(canal[0]);
+  close(channel[0]);
 
   printf("Estado do filho\n");
-  mostrarEstado(filho,'S',"bloqueado, esperando um dado do pai");
+  print_state(child,'S',"bloqueado, esperando um dado do pai");
 
-  if(write(canal[1],&letra,1)!=1){
+  if(write(channel[1],&letter,1)!=1){
     perror("write");
   }
-  mostrarEstado(filho,'R',"o dado chegou, está usando a CPU");
+  print_state(child,'R',"o dado chegou, está usando a CPU");
 
-  kill(filho,SIGSTOP);
-  mostrarEstado(filho,'T',"parado com SIGSTOP");
+  kill(child,SIGSTOP);
+  print_state(child,'T',"parado com SIGSTOP");
 
-  kill(filho,SIGCONT);
-  mostrarEstado(filho,'R',"continuou com SIGCONT");
+  kill(child,SIGCONT);
+  print_state(child,'R',"continuou com SIGCONT");
 
-  kill(filho,SIGKILL);
-  mostrarEstado(filho,'Z',"encerrado, mas o pai ainda não chamou o waitpid");
+  kill(child,SIGKILL);
+  print_state(child,'Z',"encerrado, mas o pai ainda não chamou o waitpid");
 
-  waitpid(filho,NULL,0);
-  mostrarEstado(filho,'?',"depois do waitpid, não existe mais");
+  waitpid(child,NULL,0);
+  print_state(child,'?',"depois do waitpid, não existe mais");
 
-  close(canal[1]);
+  close(channel[1]);
 
   return 0;
 }

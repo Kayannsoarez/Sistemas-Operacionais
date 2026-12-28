@@ -1,9 +1,9 @@
 /* Solução de Peterson
    Protege a região critica de duas threads só com variaveis, sem ajuda do sistema.
-   - quer[i] diz que a thread i quer entrar.
-   - vez diz de quem é a preferencia se as duas quiserem ao mesmo tempo.
+   - wants[i] diz que a thread i quer entrar.
+   - turn diz de quem é a preferencia se as duas quiserem ao mesmo tempo.
 
-   Por que funciona: antes de entrar, cada uma dá a vez para a outra. A variavel vez
+   Por que funciona: antes de entrar, cada uma dá a vez para a outra. A variavel turn
    só tem um valor, então uma das duas passa e a outra espera.
 
    As variaveis precisam ser atomic. O processador e o compilador podem trocar a
@@ -17,36 +17,36 @@
 #include <stdatomic.h>
 #include <stdio.h>
 
-#define VOLTAS 1000000
+#define ROUNDS 1000000
 
-atomic_int quer[2];
-atomic_int vez;
+atomic_int wants[2];
+atomic_int turn;
 
 // Este é o dado protegido, uma variavel comum
-long contador = 0;
+long counter = 0;
 
-void entrar(int eu){
-  int outra = 1-eu;
+void enter(int me){
+  int other = 1-me;
 
-  quer[eu] = 1;
-  vez = outra;
-  while(quer[outra] && vez==outra){
+  wants[me] = 1;
+  turn = other;
+  while(wants[other] && turn==other){
     // Oferece a CPU, para não travar quando só tem uma
     sched_yield();
   }
 }
 
-void sair(int eu){
-  quer[eu] = 0;
+void leave(int me){
+  wants[me] = 0;
 }
 
-void *somar(void *argumento){
-  int eu = *(int *)argumento;
+void *add(void *argument){
+  int me = *(int *)argument;
 
-  for(int i=0;i<VOLTAS;i++){
-    entrar(eu);
-    contador = contador+1;
-    sair(eu);
+  for(int i=0;i<ROUNDS;i++){
+    enter(me);
+    counter = counter+1;
+    leave(me);
   }
 
   return NULL;
@@ -54,10 +54,10 @@ void *somar(void *argumento){
 
 int main() {
   pthread_t threads[2];
-  int numeros[2] = {0,1};
+  int numbers[2] = {0,1};
 
   for(int i=0;i<2;i++){
-    if(pthread_create(&threads[i],NULL,somar,&numeros[i])!=0){
+    if(pthread_create(&threads[i],NULL,add,&numbers[i])!=0){
       printf("Error: Não foi possivel criar as threads\n");
       return 1;
     }
@@ -66,8 +66,8 @@ int main() {
     pthread_join(threads[i],NULL);
   }
 
-  printf("Esperado:  %d\n",2*VOLTAS);
-  printf("Resultado: %ld\n",contador);
+  printf("Esperado:  %d\n",2*ROUNDS);
+  printf("Resultado: %ld\n",counter);
 
   return 0;
 }

@@ -13,74 +13,74 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define QTD 5
+#define COUNT 5
 
-struct Leitura {
-  int numero;
-  int distancia;
+struct Reading {
+  int number;
+  int distance;
 };
 
-struct Comando {
-  int numero;
-  int parar;
+struct Command {
+  int number;
+  int stop;
 };
 
 // Processo filho: recebe leituras até o canal fechar
-void controlar(int entrada, int saida){
-  struct Leitura leitura;
-  struct Comando comando;
+void control(int input, int output){
+  struct Reading reading;
+  struct Command command;
 
-  while(read(entrada,&leitura,sizeof(leitura))==sizeof(leitura)){
-    comando.numero = leitura.numero;
-    comando.parar = leitura.distancia<20;
-    if(write(saida,&comando,sizeof(comando))!=sizeof(comando)){
+  while(read(input,&reading,sizeof(reading))==sizeof(reading)){
+    command.number = reading.number;
+    command.stop = reading.distance<20;
+    if(write(output,&command,sizeof(command))!=sizeof(command)){
       return;
     }
   }
 }
 
 int main() {
-  int ida[2], volta[2];
-  int distancias[QTD] = {80,45,15,8,60};
-  struct Leitura leitura;
-  struct Comando comando;
-  pid_t filho;
+  int to_child[2], to_parent[2];
+  int distances[COUNT] = {80,45,15,8,60};
+  struct Reading reading;
+  struct Command command;
+  pid_t child;
 
-  if(pipe(ida)==-1 || pipe(volta)==-1){
+  if(pipe(to_child)==-1 || pipe(to_parent)==-1){
     perror("pipe");
     return 1;
   }
 
-  filho = fork();
-  if(filho==-1){
+  child = fork();
+  if(child==-1){
     perror("fork");
     return 1;
   }
 
-  if(filho==0){
-    close(ida[1]);
-    close(volta[0]);
-    controlar(ida[0],volta[1]);
+  if(child==0){
+    close(to_child[1]);
+    close(to_parent[0]);
+    control(to_child[0],to_parent[1]);
     _exit(0);
   }
 
-  close(ida[0]);
-  close(volta[1]);
+  close(to_child[0]);
+  close(to_parent[1]);
 
-  for(int i=0;i<QTD;i++){
-    leitura.numero = i+1;
-    leitura.distancia = distancias[i];
-    if(write(ida[1],&leitura,sizeof(leitura))!=sizeof(leitura)){
+  for(int i=0;i<COUNT;i++){
+    reading.number = i+1;
+    reading.distance = distances[i];
+    if(write(to_child[1],&reading,sizeof(reading))!=sizeof(reading)){
       perror("write");
       return 1;
     }
-    if(read(volta[0],&comando,sizeof(comando))!=sizeof(comando)){
+    if(read(to_parent[0],&command,sizeof(command))!=sizeof(command)){
       printf("Error: O filho não respondeu\n");
       return 1;
     }
 
-    printf("Leitura %d: %d cm -> ",comando.numero,leitura.distancia);
-    if(comando.parar){
+    printf("Leitura %d: %d cm -> ",command.number,reading.distance);
+    if(command.stop){
       printf("parar\n");
     }else{
       printf("andar\n");
@@ -88,9 +88,9 @@ int main() {
   }
 
   // Fechar o canal faz o read do filho retornar 0, e ele termina
-  close(ida[1]);
-  close(volta[0]);
-  waitpid(filho,NULL,0);
+  close(to_child[1]);
+  close(to_parent[0]);
+  waitpid(child,NULL,0);
 
   return 0;
 }

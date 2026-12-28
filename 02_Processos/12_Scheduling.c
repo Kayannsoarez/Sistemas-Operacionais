@@ -18,127 +18,127 @@
 #include <stdio.h>
 
 #define MAX 10
-#define MAX_TEMPO 1000
+#define MAX_TIME 1000
 #define QUANTUM 2
 
-enum Politica {FCFS, SJF, ROUND_ROBIN, PRIORIDADE};
+enum Policy {FCFS, SJF, ROUND_ROBIN, PRIORITY};
 
-struct Processo {
-  char nome;
-  int chegada;
-  int duracao;
-  int prioridade;
-  int restante;
-  int inicio;
-  int fim;
+struct Process {
+  char name;
+  int arrival;
+  int duration;
+  int priority;
+  int remaining;
+  int start;
+  int end;
 };
 
 // Posição na fila de quem deve usar a CPU. Se empatar, fica o que está na frente
-int escolher(struct Processo p[], int fila[], int qtd, enum Politica politica){
-  int melhor = 0;
+int choose(struct Process p[], int queue[], int count, enum Policy policy){
+  int best = 0;
 
-  for(int i=1;i<qtd;i++){
-    if(politica==SJF && p[fila[i]].duracao<p[fila[melhor]].duracao){
-      melhor = i;
+  for(int i=1;i<count;i++){
+    if(policy==SJF && p[queue[i]].duration<p[queue[best]].duration){
+      best = i;
     }
-    if(politica==PRIORIDADE && p[fila[i]].prioridade<p[fila[melhor]].prioridade){
-      melhor = i;
+    if(policy==PRIORITY && p[queue[i]].priority<p[queue[best]].priority){
+      best = i;
     }
   }
 
-  return melhor;
+  return best;
 }
 
-/* Simula de 1 em 1 ms. linha recebe quem usou a CPU em cada ms, com '-' se ficou
-   parada. Retorna o tempo total, que precisa ser menor que MAX_TEMPO
+/* Simula de 1 em 1 ms. timeline recebe quem usou a CPU em cada ms, com '-' se ficou
+   parada. Retorna o tempo total, que precisa ser menor que MAX_TIME
 */
-int simular(struct Processo p[], int n, enum Politica politica, char linha[]){
-  int fila[MAX], qtd = 0, atual = -1, usado = 0, terminados = 0, tempo = 0, pos;
+int simulate(struct Process p[], int n, enum Policy policy, char timeline[]){
+  int queue[MAX], count = 0, current = -1, used = 0, finished = 0, now = 0, pos;
 
   for(int i=0;i<n;i++){
-    p[i].restante = p[i].duracao;
-    p[i].inicio = -1;
+    p[i].remaining = p[i].duration;
+    p[i].start = -1;
   }
 
-  while(terminados<n){
+  while(finished<n){
 
     // Quem chega agora entra no fim da fila
     for(int i=0;i<n;i++){
-      if(p[i].chegada==tempo){
-        fila[qtd] = i;
-        qtd++;
+      if(p[i].arrival==now){
+        queue[count] = i;
+        count++;
       }
     }
 
     // Vê se o processo atual precisa largar a CPU
-    if(atual!=-1 && qtd>0){
-      pos = escolher(p,fila,qtd,politica);
-      if((politica==ROUND_ROBIN && usado==QUANTUM) ||
-         (politica==PRIORIDADE && p[fila[pos]].prioridade<p[atual].prioridade)){
-        fila[qtd] = atual;
-        qtd++;
-        atual = -1;
+    if(current!=-1 && count>0){
+      pos = choose(p,queue,count,policy);
+      if((policy==ROUND_ROBIN && used==QUANTUM) ||
+         (policy==PRIORITY && p[queue[pos]].priority<p[current].priority)){
+        queue[count] = current;
+        count++;
+        current = -1;
       }
     }
 
     // CPU livre: tira o proximo da fila
-    if(atual==-1 && qtd>0){
-      pos = escolher(p,fila,qtd,politica);
-      atual = fila[pos];
-      for(int i=pos;i<qtd-1;i++){
-        fila[i] = fila[i+1];
+    if(current==-1 && count>0){
+      pos = choose(p,queue,count,policy);
+      current = queue[pos];
+      for(int i=pos;i<count-1;i++){
+        queue[i] = queue[i+1];
       }
-      qtd--;
-      usado = 0;
-      if(p[atual].inicio==-1){
-        p[atual].inicio = tempo;
+      count--;
+      used = 0;
+      if(p[current].start==-1){
+        p[current].start = now;
       }
     }
 
     // Passa 1 ms
-    if(atual==-1){
-      linha[tempo] = '-';
-      tempo++;
+    if(current==-1){
+      timeline[now] = '-';
+      now++;
     }else{
-      linha[tempo] = p[atual].nome;
-      tempo++;
-      p[atual].restante--;
+      timeline[now] = p[current].name;
+      now++;
+      p[current].remaining--;
 
       // Sem ninguém na fila, o quantum recomeça
-      usado++;
-      if(usado>QUANTUM){
-        usado = 1;
+      used++;
+      if(used>QUANTUM){
+        used = 1;
       }
 
-      if(p[atual].restante==0){
-        p[atual].fim = tempo;
-        atual = -1;
-        terminados++;
+      if(p[current].remaining==0){
+        p[current].end = now;
+        current = -1;
+        finished++;
       }
     }
   }
-  linha[tempo] = '\0';
+  timeline[now] = '\0';
 
-  return tempo;
+  return now;
 }
 
-void mostrar(char *nome, struct Processo p[], int n, enum Politica politica){
-  char linha[MAX_TEMPO];
-  double retorno = 0, espera = 0, resposta = 0;
+void print_result(char *name, struct Process p[], int n, enum Policy policy){
+  char timeline[MAX_TIME];
+  double turnaround = 0, waiting = 0, response = 0;
 
-  simular(p,n,politica,linha);
+  simulate(p,n,policy,timeline);
   for(int i=0;i<n;i++){
-    retorno = retorno+p[i].fim-p[i].chegada;
-    espera = espera+p[i].fim-p[i].chegada-p[i].duracao;
-    resposta = resposta+p[i].inicio-p[i].chegada;
+    turnaround = turnaround+p[i].end-p[i].arrival;
+    waiting = waiting+p[i].end-p[i].arrival-p[i].duration;
+    response = response+p[i].start-p[i].arrival;
   }
 
-  printf("%-12s %-22s %7.1f %8.1f %10.1f\n",nome,linha,retorno/n,espera/n,resposta/n);
+  printf("%-12s %-22s %7.1f %8.1f %10.1f\n",name,timeline,turnaround/n,waiting/n,response/n);
 }
 
 int main() {
   // nome, chegada, duração e prioridade. O resto é preenchido na simulação
-  struct Processo p[4] = {
+  struct Process p[4] = {
     {'A',0,8,3,0,0,0},
     {'B',1,4,1,0,0,0},
     {'C',2,2,4,0,0,0},
@@ -147,15 +147,15 @@ int main() {
 
   printf("Processo   Chegada   Duração   Prioridade\n");
   for(int i=0;i<4;i++){
-    printf("%-8c %9d %9d %12d\n",p[i].nome,p[i].chegada,p[i].duracao,p[i].prioridade);
+    printf("%-8c %9d %9d %12d\n",p[i].name,p[i].arrival,p[i].duration,p[i].priority);
   }
 
   printf("\nCada letra é 1 ms de CPU. As medidas são as médias em ms\n\n");
   printf("%-12s %-22s %7s %8s %10s\n","Politica","Linha do tempo","Retorno","Espera","Resposta");
-  mostrar("FCFS",p,4,FCFS);
-  mostrar("SJF",p,4,SJF);
-  mostrar("Round Robin",p,4,ROUND_ROBIN);
-  mostrar("Prioridade",p,4,PRIORIDADE);
+  print_result("FCFS",p,4,FCFS);
+  print_result("SJF",p,4,SJF);
+  print_result("Round Robin",p,4,ROUND_ROBIN);
+  print_result("Prioridade",p,4,PRIORITY);
 
   return 0;
 }

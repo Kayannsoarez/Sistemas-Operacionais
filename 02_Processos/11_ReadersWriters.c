@@ -15,46 +15,46 @@
 #include <stdio.h>
 #include <unistd.h>
 
-#define LEITORES 4
-#define LEITURAS 20
-#define ESCRITAS 10
+#define READERS 4
+#define READS 20
+#define WRITES 10
 
 // O robô anda na diagonal, então x e y precisam ser sempre iguais
 int x = 0, y = 0;
 
-int lendo = 0, maximoLendo = 0, leiturasErradas = 0;
+int reading = 0, max_reading = 0, wrong_reads = 0;
 
-// mutex protege as contagens, e posicao protege x e y
-sem_t mutex, posicao;
+// mutex protege as contagens, e position protege x e y
+sem_t mutex, position;
 
-void *leitor(void *argumento){
-  int copiaX, copiaY;
+void *reader(void *argument){
+  int copy_x, copy_y;
 
-  (void)argumento;
-  for(int i=0;i<LEITURAS;i++){
+  (void)argument;
+  for(int i=0;i<READS;i++){
 
     sem_wait(&mutex);
-    lendo++;
-    if(lendo==1){
-      sem_wait(&posicao);
+    reading++;
+    if(reading==1){
+      sem_wait(&position);
     }
-    if(lendo>maximoLendo){
-      maximoLendo = lendo;
+    if(reading>max_reading){
+      max_reading = reading;
     }
     sem_post(&mutex);
 
     // Vários leitores podem estar aqui ao mesmo tempo
-    copiaX = x;
+    copy_x = x;
     usleep(1000);
-    copiaY = y;
+    copy_y = y;
 
     sem_wait(&mutex);
-    if(copiaX!=copiaY){
-      leiturasErradas++;
+    if(copy_x!=copy_y){
+      wrong_reads++;
     }
-    lendo--;
-    if(lendo==0){
-      sem_post(&posicao);
+    reading--;
+    if(reading==0){
+      sem_post(&position);
     }
     sem_post(&mutex);
 
@@ -64,15 +64,15 @@ void *leitor(void *argumento){
   return NULL;
 }
 
-void *escritor(void *argumento){
+void *writer(void *argument){
 
-  (void)argumento;
-  for(int i=1;i<=ESCRITAS;i++){
-    sem_wait(&posicao);
+  (void)argument;
+  for(int i=1;i<=WRITES;i++){
+    sem_wait(&position);
     x = i;
     usleep(1000);
     y = i;
-    sem_post(&posicao);
+    sem_post(&position);
 
     usleep(2000);
   }
@@ -81,34 +81,34 @@ void *escritor(void *argumento){
 }
 
 int main() {
-  pthread_t leitores[LEITORES], robo;
+  pthread_t readers[READERS], robot;
 
   sem_init(&mutex,0,1);
-  sem_init(&posicao,0,1);
+  sem_init(&position,0,1);
 
-  if(pthread_create(&robo,NULL,escritor,NULL)!=0){
+  if(pthread_create(&robot,NULL,writer,NULL)!=0){
     printf("Error: Não foi possivel criar as threads\n");
     return 1;
   }
-  for(int i=0;i<LEITORES;i++){
-    if(pthread_create(&leitores[i],NULL,leitor,NULL)!=0){
+  for(int i=0;i<READERS;i++){
+    if(pthread_create(&readers[i],NULL,reader,NULL)!=0){
       printf("Error: Não foi possivel criar as threads\n");
       return 1;
     }
   }
 
-  for(int i=0;i<LEITORES;i++){
-    pthread_join(leitores[i],NULL);
+  for(int i=0;i<READERS;i++){
+    pthread_join(readers[i],NULL);
   }
-  pthread_join(robo,NULL);
+  pthread_join(robot,NULL);
 
-  printf("Leituras feitas: %d\n",LEITORES*LEITURAS);
-  printf("Maximo de leitores ao mesmo tempo: %d\n",maximoLendo);
-  printf("Leituras com x diferente de y: %d\n",leiturasErradas);
+  printf("Leituras feitas: %d\n",READERS*READS);
+  printf("Maximo de leitores ao mesmo tempo: %d\n",max_reading);
+  printf("Leituras com x diferente de y: %d\n",wrong_reads);
   printf("Posição final: (%d,%d)\n",x,y);
 
   sem_destroy(&mutex);
-  sem_destroy(&posicao);
+  sem_destroy(&position);
 
   return 0;
 }

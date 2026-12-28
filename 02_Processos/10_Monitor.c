@@ -1,6 +1,6 @@
 /* Produtor e consumidor com monitor
    O monitor junta os dados e as funções que mexem neles, e só uma thread fica
-   dentro por vez. Quem usa só chama colocar e retirar, sem ver nenhuma trava.
+   dentro por vez. Quem usa só chama put e take, sem ver nenhuma trava.
    Assim é mais dificil errar a ordem, como pode acontecer com semaforos.
 
    A linguagem C não tem monitor pronto. Ele é montado com um mutex e variaveis de
@@ -14,72 +14,72 @@
 #include <stdio.h>
 #include <unistd.h>
 
-#define LUGARES 3
-#define SENSORES 2
-#define LEITURAS 5
+#define SLOTS 3
+#define SENSORS 2
+#define READINGS 5
 
 struct Monitor {
-  int fila[LUGARES];
-  int inicio;
-  int qtd;
+  int queue[SLOTS];
+  int head;
+  int count;
   pthread_mutex_t mutex;
-  pthread_cond_t temLugar;
-  pthread_cond_t temLeitura;
+  pthread_cond_t has_slot;
+  pthread_cond_t has_reading;
 };
 
 struct Monitor monitor = {
   {0},0,0,PTHREAD_MUTEX_INITIALIZER,PTHREAD_COND_INITIALIZER,PTHREAD_COND_INITIALIZER
 };
 
-void colocar(struct Monitor *m, int valor){
+void put(struct Monitor *m, int value){
 
   pthread_mutex_lock(&m->mutex);
-  while(m->qtd==LUGARES){
-    pthread_cond_wait(&m->temLugar,&m->mutex);
+  while(m->count==SLOTS){
+    pthread_cond_wait(&m->has_slot,&m->mutex);
   }
 
-  m->fila[(m->inicio+m->qtd)%LUGARES] = valor;
-  m->qtd++;
-  printf("Colocou %d (na fila: %d)\n",valor,m->qtd);
+  m->queue[(m->head+m->count)%SLOTS] = value;
+  m->count++;
+  printf("Colocou %d (na fila: %d)\n",value,m->count);
 
-  pthread_cond_signal(&m->temLeitura);
+  pthread_cond_signal(&m->has_reading);
   pthread_mutex_unlock(&m->mutex);
 }
 
-int retirar(struct Monitor *m){
-  int valor;
+int take(struct Monitor *m){
+  int value;
 
   pthread_mutex_lock(&m->mutex);
-  while(m->qtd==0){
-    pthread_cond_wait(&m->temLeitura,&m->mutex);
+  while(m->count==0){
+    pthread_cond_wait(&m->has_reading,&m->mutex);
   }
 
-  valor = m->fila[m->inicio];
-  m->inicio = (m->inicio+1)%LUGARES;
-  m->qtd--;
-  printf("          Retirou %d (na fila: %d)\n",valor,m->qtd);
+  value = m->queue[m->head];
+  m->head = (m->head+1)%SLOTS;
+  m->count--;
+  printf("          Retirou %d (na fila: %d)\n",value,m->count);
 
-  pthread_cond_signal(&m->temLugar);
+  pthread_cond_signal(&m->has_slot);
   pthread_mutex_unlock(&m->mutex);
 
-  return valor;
+  return value;
 }
 
-void *sensor(void *argumento){
-  int numero = *(int *)argumento;
+void *sensor(void *argument){
+  int number = *(int *)argument;
 
-  for(int i=1;i<=LEITURAS;i++){
-    colocar(&monitor,numero*100+i);
+  for(int i=1;i<=READINGS;i++){
+    put(&monitor,number*100+i);
   }
 
   return NULL;
 }
 
-void *controle(void *argumento){
-  long *soma = argumento;
+void *controller(void *argument){
+  long *sum = argument;
 
-  for(int i=1;i<=SENSORES*LEITURAS;i++){
-    *soma = *soma+retirar(&monitor);
+  for(int i=1;i<=SENSORS*READINGS;i++){
+    *sum = *sum+take(&monitor);
 
     // O controle é mais lento, para a fila encher
     usleep(10000);
@@ -89,33 +89,33 @@ void *controle(void *argumento){
 }
 
 int main() {
-  pthread_t sensores[SENSORES], consumidor;
-  int numeros[SENSORES];
-  long soma = 0, esperado = 0;
+  pthread_t sensors[SENSORS], consumer;
+  int numbers[SENSORS];
+  long sum = 0, expected = 0;
 
-  if(pthread_create(&consumidor,NULL,controle,&soma)!=0){
+  if(pthread_create(&consumer,NULL,controller,&sum)!=0){
     printf("Error: Não foi possivel criar as threads\n");
     return 1;
   }
-  for(int i=0;i<SENSORES;i++){
-    numeros[i] = i+1;
-    if(pthread_create(&sensores[i],NULL,sensor,&numeros[i])!=0){
+  for(int i=0;i<SENSORS;i++){
+    numbers[i] = i+1;
+    if(pthread_create(&sensors[i],NULL,sensor,&numbers[i])!=0){
       printf("Error: Não foi possivel criar as threads\n");
       return 1;
     }
   }
 
-  for(int i=0;i<SENSORES;i++){
-    pthread_join(sensores[i],NULL);
+  for(int i=0;i<SENSORS;i++){
+    pthread_join(sensors[i],NULL);
   }
-  pthread_join(consumidor,NULL);
+  pthread_join(consumer,NULL);
 
-  for(int s=1;s<=SENSORES;s++){
-    for(int i=1;i<=LEITURAS;i++){
-      esperado = esperado+s*100+i;
+  for(int s=1;s<=SENSORS;s++){
+    for(int i=1;i<=READINGS;i++){
+      expected = expected+s*100+i;
     }
   }
-  printf("\nSoma das leituras: %ld, esperado: %ld\n",soma,esperado);
+  printf("\nSoma das leituras: %ld, esperado: %ld\n",sum,expected);
 
   return 0;
 }

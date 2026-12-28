@@ -8,69 +8,69 @@
    circulo, o numero teria que ser maior que ele mesmo, o que é impossivel.
 
    São as mesmas tarefas do 01_Deadlock. Cada uma continua pedindo na sua ordem, mas
-   a função pegarDois troca a ordem quando precisa.
+   a função lock_both troca a ordem quando precisa.
 */
 #include <pthread.h>
 #include <stdio.h>
 
 #define SENSOR 0
 #define MOTOR 1
-#define VOLTAS 100000
+#define ROUNDS 100000
 
-pthread_mutex_t recursos[2] = {PTHREAD_MUTEX_INITIALIZER, PTHREAD_MUTEX_INITIALIZER};
+pthread_mutex_t resources[2] = {PTHREAD_MUTEX_INITIALIZER, PTHREAD_MUTEX_INITIALIZER};
 
 // Só é alterado com os dois recursos na mão
-long usos = 0;
+long uses = 0;
 
-struct Tarefa {
-  char *nome;
-  int primeiro;
-  int segundo;
+struct Task {
+  char *name;
+  int first;
+  int second;
 };
 
 // Pega sempre o recurso de menor numero primeiro. Os dois precisam ser diferentes
-void pegarDois(int a, int b){
-  int aux;
+void lock_both(int a, int b){
+  int temp;
 
   if(a>b){
-    aux = a;
+    temp = a;
     a = b;
-    b = aux;
+    b = temp;
   }
-  pthread_mutex_lock(&recursos[a]);
-  pthread_mutex_lock(&recursos[b]);
+  pthread_mutex_lock(&resources[a]);
+  pthread_mutex_lock(&resources[b]);
 }
 
 // A ordem de soltar não importa, porque soltar nunca faz esperar
-void soltarDois(int a, int b){
-  pthread_mutex_unlock(&recursos[a]);
-  pthread_mutex_unlock(&recursos[b]);
+void unlock_both(int a, int b){
+  pthread_mutex_unlock(&resources[a]);
+  pthread_mutex_unlock(&resources[b]);
 }
 
-void *executar(void *argumento){
-  struct Tarefa *tarefa = argumento;
+void *run_task(void *argument){
+  struct Task *task = argument;
 
-  for(int i=0;i<VOLTAS;i++){
-    pegarDois(tarefa->primeiro,tarefa->segundo);
-    usos++;
-    soltarDois(tarefa->primeiro,tarefa->segundo);
+  for(int i=0;i<ROUNDS;i++){
+    lock_both(task->first,task->second);
+    uses++;
+    unlock_both(task->first,task->second);
   }
-  printf("%s terminou\n",tarefa->nome);
+  printf("%s terminou\n",task->name);
 
   return NULL;
 }
 
 int main() {
   pthread_t threads[2];
-  struct Tarefa tarefas[2] = {
+  struct Task tasks[2] = {
     {"Navegação",SENSOR,MOTOR},
     {"Braço",MOTOR,SENSOR}
   };
 
-  printf("Cada tarefa usa o sensor e o motor %d vezes\n",VOLTAS);
+  printf("Cada tarefa usa o sensor e o motor %d vezes\n",ROUNDS);
 
   for(int i=0;i<2;i++){
-    if(pthread_create(&threads[i],NULL,executar,&tarefas[i])!=0){
+    if(pthread_create(&threads[i],NULL,run_task,&tasks[i])!=0){
       printf("Error: Não foi possivel criar as threads\n");
       return 1;
     }
@@ -79,7 +79,7 @@ int main() {
     pthread_join(threads[i],NULL);
   }
 
-  printf("Usos: %ld de %d, sem deadlock\n",usos,2*VOLTAS);
+  printf("Usos: %ld de %d, sem deadlock\n",uses,2*ROUNDS);
 
   return 0;
 }

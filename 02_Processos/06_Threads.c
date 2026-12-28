@@ -14,15 +14,15 @@
 #include <unistd.h>
 
 #define MAX_THREADS 8
-#define PASSOS 100000000
+#define STEPS 100000000
 
-struct Parte {
-  long inicio;
-  long fim;
-  double soma;
+struct Part {
+  long start;
+  long end;
+  double sum;
 };
 
-double agora(){
+double now_ms(){
   struct timespec t;
 
   clock_gettime(CLOCK_MONOTONIC,&t);
@@ -30,65 +30,65 @@ double agora(){
 }
 
 // Área embaixo da curva 4/(1+x²) de 0 a 1, que é igual a pi
-void *calcular(void *argumento){
-  struct Parte *parte = argumento;
-  double x, soma = 0;
+void *calculate(void *argument){
+  struct Part *part = argument;
+  double x, sum = 0;
 
-  for(long i=parte->inicio;i<parte->fim;i++){
-    x = (i+0.5)/PASSOS;
-    soma = soma+4/(1+x*x);
+  for(long i=part->start;i<part->end;i++){
+    x = (i+0.5)/STEPS;
+    sum = sum+4/(1+x*x);
   }
-  parte->soma = soma/PASSOS;
+  part->sum = sum/STEPS;
 
   return NULL;
 }
 
 // Retorna o valor de pi ou -1 se não conseguir criar as threads
-double calcularPi(int n){
+double calculate_pi(int n){
   pthread_t threads[MAX_THREADS];
-  struct Parte partes[MAX_THREADS];
+  struct Part parts[MAX_THREADS];
   double pi = 0;
-  int criadas = 0;
+  int created = 0;
 
   for(int i=0;i<n;i++){
-    partes[i].inicio = (long)((long long)PASSOS*i/n);
-    partes[i].fim = (long)((long long)PASSOS*(i+1)/n);
-    if(pthread_create(&threads[i],NULL,calcular,&partes[i])!=0){
+    parts[i].start = (long)((long long)STEPS*i/n);
+    parts[i].end = (long)((long long)STEPS*(i+1)/n);
+    if(pthread_create(&threads[i],NULL,calculate,&parts[i])!=0){
       break;
     }
-    criadas++;
+    created++;
   }
 
-  for(int i=0;i<criadas;i++){
+  for(int i=0;i<created;i++){
     pthread_join(threads[i],NULL);
-    pi = pi+partes[i].soma;
+    pi = pi+parts[i].sum;
   }
 
-  if(criadas<n){
+  if(created<n){
     return -1;
   }
   return pi;
 }
 
 int main() {
-  double inicio, tempo, primeiro = 0, pi;
+  double start, elapsed, first = 0, pi;
 
   printf("CPUs disponiveis: %ld\n\n",sysconf(_SC_NPROCESSORS_ONLN));
   printf("Threads            Pi    Tempo (ms)    Ganho\n");
 
   for(int n=1;n<=MAX_THREADS;n=n*2){
-    inicio = agora();
-    pi = calcularPi(n);
-    tempo = agora()-inicio;
+    start = now_ms();
+    pi = calculate_pi(n);
+    elapsed = now_ms()-start;
     if(pi==-1){
       printf("Error: Não foi possivel criar as threads\n");
       return 1;
     }
 
     if(n==1){
-      primeiro = tempo;
+      first = elapsed;
     }
-    printf("%7d  %.10f  %12.1f  %6.1fx\n",n,pi,tempo,primeiro/tempo);
+    printf("%7d  %.10f  %12.1f  %6.1fx\n",n,pi,elapsed,first/elapsed);
   }
 
   return 0;

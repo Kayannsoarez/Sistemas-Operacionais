@@ -10,54 +10,54 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-// comando[0] é o programa, e o vetor precisa terminar em NULL
-void executar(char *comando[]){
-  int estado;
-  pid_t filho;
+// command[0] é o programa, e o vetor precisa terminar em NULL
+void run_command(char *command[]){
+  int status;
+  pid_t child;
 
   printf("Executando:");
-  for(int i=0;comando[i]!=NULL;i++){
-    printf(" %s",comando[i]);
+  for(int i=0;command[i]!=NULL;i++){
+    printf(" %s",command[i]);
   }
   printf("\n");
   fflush(stdout);
 
-  filho = fork();
-  if(filho==-1){
+  child = fork();
+  if(child==-1){
     perror("fork");
     return;
   }
 
-  if(filho==0){
-    execvp(comando[0],comando);
+  if(child==0){
+    execvp(command[0],command);
 
     // Só chega aqui se o exec falhar. 127 é o código que o terminal usa
-    perror(comando[0]);
+    perror(command[0]);
     _exit(127);
   }
 
-  if(waitpid(filho,&estado,0)==-1){
+  if(waitpid(child,&status,0)==-1){
     perror("waitpid");
     return;
   }
 
-  if(WIFEXITED(estado)){
-    printf("-> terminou com o código %d\n\n",WEXITSTATUS(estado));
-  }else if(WIFSIGNALED(estado)){
-    printf("-> foi encerrado pelo sinal %d\n\n",WTERMSIG(estado));
+  if(WIFEXITED(status)){
+    printf("-> terminou com o código %d\n\n",WEXITSTATUS(status));
+  }else if(WIFSIGNALED(status)){
+    printf("-> foi encerrado pelo sinal %d\n\n",WTERMSIG(status));
   }
 }
 
 int main() {
-  char *ok[] = {"echo","motor","ligado",NULL};
-  char *erro[] = {"ls","pasta_que_nao_existe",NULL};
-  char *inexistente[] = {"programa_que_nao_existe",NULL};
-  char *encerrado[] = {"sh","-c","kill -9 $$",NULL};
+  char *working[] = {"echo","motor","ligado",NULL};
+  char *failing[] = {"ls","pasta_que_nao_existe",NULL};
+  char *missing[] = {"programa_que_nao_existe",NULL};
+  char *killed[] = {"sh","-c","kill -9 $$",NULL};
 
-  executar(ok);
-  executar(erro);
-  executar(inexistente);
-  executar(encerrado);
+  run_command(working);
+  run_command(failing);
+  run_command(missing);
+  run_command(killed);
 
   return 0;
 }

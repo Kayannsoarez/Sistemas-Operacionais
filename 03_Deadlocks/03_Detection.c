@@ -15,63 +15,63 @@
 #include <stdio.h>
 
 #define MAX 10
-#define NENHUM -1
+#define NONE -1
 
-struct Processo {
-  char nome;
-  // Recurso que ele espera, ou NENHUM
-  int espera;
+struct Process {
+  char name;
+  // Recurso que ele espera, ou NONE
+  int waits_for;
   // Tempo de CPU que já usou, em ms
-  int trabalho;
-  int ativo;
+  int cpu_time;
+  int active;
 };
 
-struct Sistema {
-  struct Processo p[MAX];
+struct System {
+  struct Process p[MAX];
   int n;
-  // Processo dono de cada recurso, ou NENHUM se estiver livre
-  int dono[MAX];
-  int recursos;
+  // Processo dono de cada recurso, ou NONE se estiver livre
+  int owner[MAX];
+  int resources;
 };
 
-// Retorna o processo que atual está esperando, ou NENHUM
-int proximo(struct Sistema *s, int atual){
+// Retorna o processo que current está esperando, ou NONE
+int next_process(struct System *s, int current){
 
-  if(s->p[atual].espera==NENHUM){
-    return NENHUM;
+  if(s->p[current].waits_for==NONE){
+    return NONE;
   }
-  return s->dono[s->p[atual].espera];
+  return s->owner[s->p[current].waits_for];
 }
 
 // Guarda os processos do ciclo e retorna quantos são. Sem deadlock, retorna 0
-int acharCiclo(struct Sistema *s, int ciclo[]){
-  int visto[MAX], atual, qtd;
+int find_cycle(struct System *s, int cycle[]){
+  int visited[MAX], current, count;
 
-  for(int inicio=0;inicio<s->n;inicio++){
-    if(!s->p[inicio].ativo){
+  for(int start=0;start<s->n;start++){
+    if(!s->p[start].active){
       continue;
     }
 
     for(int i=0;i<s->n;i++){
-      visto[i] = 0;
+      visited[i] = 0;
     }
 
     // Segue o caminho até acabar ou repetir um processo
-    atual = inicio;
-    while(atual!=NENHUM && !visto[atual]){
-      visto[atual] = 1;
-      atual = proximo(s,atual);
+    current = start;
+    while(current!=NONE && !visited[current]){
+      visited[current] = 1;
+      current = next_process(s,current);
     }
 
     // O processo repetido está no ciclo, então dá uma volta a partir dele
-    if(atual!=NENHUM){
-      qtd = 0;
+    if(current!=NONE){
+      count = 0;
       do{
-        ciclo[qtd] = atual;
-        qtd++;
-        atual = proximo(s,atual);
-      }while(atual!=ciclo[0]);
-      return qtd;
+        cycle[count] = current;
+        count++;
+        current = next_process(s,current);
+      }while(current!=cycle[0]);
+      return count;
     }
   }
 
@@ -79,114 +79,114 @@ int acharCiclo(struct Sistema *s, int ciclo[]){
 }
 
 // Encerra o processo e entrega cada recurso dele para o primeiro que espera
-void liberar(struct Sistema *s, int processo){
+void release(struct System *s, int process){
 
-  s->p[processo].ativo = 0;
-  s->p[processo].espera = NENHUM;
+  s->p[process].active = 0;
+  s->p[process].waits_for = NONE;
 
-  for(int r=0;r<s->recursos;r++){
-    if(s->dono[r]!=processo){
+  for(int r=0;r<s->resources;r++){
+    if(s->owner[r]!=process){
       continue;
     }
 
-    s->dono[r] = NENHUM;
+    s->owner[r] = NONE;
     for(int i=0;i<s->n;i++){
-      if(s->p[i].ativo && s->p[i].espera==r){
-        s->dono[r] = i;
-        s->p[i].espera = NENHUM;
-        printf("  R%d passa para %c\n",r+1,s->p[i].nome);
+      if(s->p[i].active && s->p[i].waits_for==r){
+        s->owner[r] = i;
+        s->p[i].waits_for = NONE;
+        printf("  R%d passa para %c\n",r+1,s->p[i].name);
         break;
       }
     }
   }
 }
 
-int escolherVitima(struct Sistema *s, int ciclo[], int qtd){
-  int vitima = ciclo[0];
+int choose_victim(struct System *s, int cycle[], int count){
+  int victim = cycle[0];
 
-  for(int i=1;i<qtd;i++){
-    if(s->p[ciclo[i]].trabalho<s->p[vitima].trabalho){
-      vitima = ciclo[i];
+  for(int i=1;i<count;i++){
+    if(s->p[cycle[i]].cpu_time<s->p[victim].cpu_time){
+      victim = cycle[i];
     }
   }
 
-  return vitima;
+  return victim;
 }
 
 // Encerra processos até não ter mais deadlock. Retorna quantos foram encerrados
-int recuperar(struct Sistema *s){
-  int ciclo[MAX], qtd, vitima, encerrados = 0;
+int recover(struct System *s){
+  int cycle[MAX], count, victim, killed = 0;
 
-  qtd = acharCiclo(s,ciclo);
-  while(qtd>0){
+  count = find_cycle(s,cycle);
+  while(count>0){
     printf("\nDeadlock: ");
-    for(int i=0;i<qtd;i++){
-      printf("%c -> ",s->p[ciclo[i]].nome);
+    for(int i=0;i<count;i++){
+      printf("%c -> ",s->p[cycle[i]].name);
     }
-    printf("%c\n",s->p[ciclo[0]].nome);
+    printf("%c\n",s->p[cycle[0]].name);
 
-    vitima = escolherVitima(s,ciclo,qtd);
-    printf("Encerrando %c, que só usou %d ms de CPU\n",s->p[vitima].nome,s->p[vitima].trabalho);
-    liberar(s,vitima);
-    encerrados++;
+    victim = choose_victim(s,cycle,count);
+    printf("Encerrando %c, que só usou %d ms de CPU\n",s->p[victim].name,s->p[victim].cpu_time);
+    release(s,victim);
+    killed++;
 
-    qtd = acharCiclo(s,ciclo);
+    count = find_cycle(s,cycle);
   }
 
-  return encerrados;
+  return killed;
 }
 
 // Quem não espera nada termina e libera os recursos. Retorna quantos terminaram
-int terminar(struct Sistema *s){
-  int qtd = 0, mudou = 1;
+int finish_all(struct System *s){
+  int count = 0, changed = 1;
 
-  while(mudou){
-    mudou = 0;
+  while(changed){
+    changed = 0;
     for(int i=0;i<s->n;i++){
-      if(s->p[i].ativo && s->p[i].espera==NENHUM){
-        printf("%c terminou\n",s->p[i].nome);
-        liberar(s,i);
-        qtd++;
-        mudou = 1;
+      if(s->p[i].active && s->p[i].waits_for==NONE){
+        printf("%c terminou\n",s->p[i].name);
+        release(s,i);
+        count++;
+        changed = 1;
       }
     }
   }
 
-  return qtd;
+  return count;
 }
 
 int main() {
   // nome, recurso que espera (o 0 é R1), trabalho em ms e ativo
-  struct Sistema s = {
+  struct System s = {
     {
       {'A',1,50,1},
       {'B',2,20,1},
       {'C',0,90,1},
       {'D',0,10,1},
-      {'E',NENHUM,30,1}
+      {'E',NONE,30,1}
     },
     5,
     {0,1,2,3,4},
     5
   };
-  int encerrados, terminados;
+  int killed, finished;
 
   printf("Processo   Segura   Espera   CPU (ms)\n");
   for(int i=0;i<s.n;i++){
-    printf("%-10c R%-7d ",s.p[i].nome,i+1);
-    if(s.p[i].espera==NENHUM){
+    printf("%-10c R%-7d ",s.p[i].name,i+1);
+    if(s.p[i].waits_for==NONE){
       printf("%-8s ","-");
     }else{
-      printf("R%-7d ",s.p[i].espera+1);
+      printf("R%-7d ",s.p[i].waits_for+1);
     }
-    printf("%d\n",s.p[i].trabalho);
+    printf("%d\n",s.p[i].cpu_time);
   }
 
-  encerrados = recuperar(&s);
+  killed = recover(&s);
 
   printf("\nSem deadlock, os outros continuam\n");
-  terminados = terminar(&s);
-  printf("\nTerminaram: %d, encerrados: %d\n",terminados,encerrados);
+  finished = finish_all(&s);
+  printf("\nTerminaram: %d, encerrados: %d\n",finished,killed);
 
   return 0;
 }

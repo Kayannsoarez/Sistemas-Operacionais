@@ -16,7 +16,7 @@
 
 #define TOTAL 1000000
 
-double agora(){
+double now_ms(){
   struct timespec t;
 
   clock_gettime(CLOCK_MONOTONIC,&t);
@@ -24,53 +24,53 @@ double agora(){
 }
 
 int main() {
-  char *texto = "Escrito com write\n";
-  int arquivo;
-  double inicio;
-  FILE *saida;
+  char *text = "Escrito com write\n";
+  int file;
+  double start;
+  FILE *output;
 
   // 1 é a saída padrão, que normalmente é a tela
-  if(write(1,texto,strlen(texto))==-1){
+  if(write(1,text,strlen(text))==-1){
     perror("write");
     return 1;
   }
   printf("Escrito com printf\n");
 
   // Quando dá errado, a chamada retorna -1 e o motivo fica em errno
-  arquivo = open("nao_existe.txt",O_RDONLY);
-  if(arquivo==-1){
+  file = open("nao_existe.txt",O_RDONLY);
+  if(file==-1){
     printf("\nAbrindo um arquivo que não existe: erro %d (%s)\n",errno,strerror(errno));
   }else{
-    close(arquivo);
+    close(file);
   }
 
   // O /dev/null descarta tudo, então só sobra o custo das chamadas
   printf("\nEscrevendo %d letras, uma de cada vez\n",TOTAL);
-  arquivo = open("/dev/null",O_WRONLY);
-  saida = fopen("/dev/null","w");
-  if(arquivo==-1 || saida==NULL){
+  file = open("/dev/null",O_WRONLY);
+  output = fopen("/dev/null","w");
+  if(file==-1 || output==NULL){
     perror("/dev/null");
     return 1;
   }
 
-  inicio = agora();
+  start = now_ms();
   for(int i=0;i<TOTAL;i++){
-    if(write(arquivo,"a",1)==-1){
+    if(write(file,"a",1)==-1){
       perror("write");
       return 1;
     }
   }
-  printf("write: %.1f ms, uma chamada para cada letra\n",agora()-inicio);
+  printf("write: %.1f ms, uma chamada para cada letra\n",now_ms()-start);
 
-  inicio = agora();
+  start = now_ms();
   for(int i=0;i<TOTAL;i++){
-    fputc('a',saida);
+    fputc('a',output);
   }
-  fflush(saida);
-  printf("fputc: %.1f ms, junta as letras antes de chamar o sistema\n",agora()-inicio);
+  fflush(output);
+  printf("fputc: %.1f ms, junta as letras antes de chamar o sistema\n",now_ms()-start);
 
-  close(arquivo);
-  fclose(saida);
+  close(file);
+  fclose(output);
 
   return 0;
 }

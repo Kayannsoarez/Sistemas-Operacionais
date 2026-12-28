@@ -4,8 +4,8 @@
 
    Um semaforo é um contador. O sem_wait diminui 1, e dorme se já estiver em 0. O
    sem_post aumenta 1 e acorda quem estiver dormindo.
-   - vazios: quantos lugares livres tem, começa em 3.
-   - cheios: quantas leituras tem na fila, começa em 0.
+   - empty_slots: quantos lugares livres tem, começa em 3.
+   - full_slots: quantas leituras tem na fila, começa em 0.
    - mutex: começa em 1, e só deixa uma thread mexer na fila por vez.
 
    A ordem importa: se o sensor pegasse o mutex antes de esperar por um lugar
@@ -16,53 +16,53 @@
 #include <stdio.h>
 #include <unistd.h>
 
-#define LUGARES 3
-#define SENSORES 2
-#define LEITURAS 5
+#define SLOTS 3
+#define SENSORS 2
+#define READINGS 5
 
-struct Leitura {
+struct Reading {
   int sensor;
-  int valor;
+  int value;
 };
 
-struct Leitura fila[LUGARES];
-int inicio = 0, qtd = 0;
+struct Reading queue[SLOTS];
+int head = 0, count = 0;
 
-sem_t vazios, cheios, mutex;
+sem_t empty_slots, full_slots, mutex;
 
-void *sensor(void *argumento){
-  int numero = *(int *)argumento;
-  struct Leitura leitura;
+void *sensor(void *argument){
+  int number = *(int *)argument;
+  struct Reading reading;
 
-  for(int i=1;i<=LEITURAS;i++){
-    leitura.sensor = numero;
-    leitura.valor = numero*100+i;
+  for(int i=1;i<=READINGS;i++){
+    reading.sensor = number;
+    reading.value = number*100+i;
 
-    sem_wait(&vazios);
+    sem_wait(&empty_slots);
     sem_wait(&mutex);
-    fila[(inicio+qtd)%LUGARES] = leitura;
-    qtd++;
-    printf("Sensor %d colocou %d (na fila: %d)\n",numero,leitura.valor,qtd);
+    queue[(head+count)%SLOTS] = reading;
+    count++;
+    printf("Sensor %d colocou %d (na fila: %d)\n",number,reading.value,count);
     sem_post(&mutex);
-    sem_post(&cheios);
+    sem_post(&full_slots);
   }
 
   return NULL;
 }
 
-void *controle(void *argumento){
-  struct Leitura leitura;
+void *controller(void *argument){
+  struct Reading reading;
 
-  (void)argumento;
-  for(int i=1;i<=SENSORES*LEITURAS;i++){
-    sem_wait(&cheios);
+  (void)argument;
+  for(int i=1;i<=SENSORS*READINGS;i++){
+    sem_wait(&full_slots);
     sem_wait(&mutex);
-    leitura = fila[inicio];
-    inicio = (inicio+1)%LUGARES;
-    qtd--;
-    printf("          Controle retirou %d do sensor %d (na fila: %d)\n",leitura.valor,leitura.sensor,qtd);
+    reading = queue[head];
+    head = (head+1)%SLOTS;
+    count--;
+    printf("          Controle retirou %d do sensor %d (na fila: %d)\n",reading.value,reading.sensor,count);
     sem_post(&mutex);
-    sem_post(&vazios);
+    sem_post(&empty_slots);
 
     // O controle é mais lento, para a fila encher
     usleep(10000);
@@ -72,34 +72,34 @@ void *controle(void *argumento){
 }
 
 int main() {
-  pthread_t sensores[SENSORES], consumidor;
-  int numeros[SENSORES];
+  pthread_t sensors[SENSORS], consumer;
+  int numbers[SENSORS];
 
-  sem_init(&vazios,0,LUGARES);
-  sem_init(&cheios,0,0);
+  sem_init(&empty_slots,0,SLOTS);
+  sem_init(&full_slots,0,0);
   sem_init(&mutex,0,1);
 
-  if(pthread_create(&consumidor,NULL,controle,NULL)!=0){
+  if(pthread_create(&consumer,NULL,controller,NULL)!=0){
     printf("Error: Não foi possivel criar as threads\n");
     return 1;
   }
-  for(int i=0;i<SENSORES;i++){
-    numeros[i] = i+1;
-    if(pthread_create(&sensores[i],NULL,sensor,&numeros[i])!=0){
+  for(int i=0;i<SENSORS;i++){
+    numbers[i] = i+1;
+    if(pthread_create(&sensors[i],NULL,sensor,&numbers[i])!=0){
       printf("Error: Não foi possivel criar as threads\n");
       return 1;
     }
   }
 
-  for(int i=0;i<SENSORES;i++){
-    pthread_join(sensores[i],NULL);
+  for(int i=0;i<SENSORS;i++){
+    pthread_join(sensors[i],NULL);
   }
-  pthread_join(consumidor,NULL);
+  pthread_join(consumer,NULL);
 
-  printf("\nLeituras que sobraram na fila: %d\n",qtd);
+  printf("\nLeituras que sobraram na fila: %d\n",count);
 
-  sem_destroy(&vazios);
-  sem_destroy(&cheios);
+  sem_destroy(&empty_slots);
+  sem_destroy(&full_slots);
   sem_destroy(&mutex);
 
   return 0;

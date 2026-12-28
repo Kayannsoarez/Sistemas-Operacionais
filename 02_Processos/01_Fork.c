@@ -12,29 +12,29 @@
 #include <unistd.h>
 
 int main() {
-  int velocidade = 10;
-  pid_t filho;
+  int speed = 10;
+  pid_t child;
 
-  printf("Antes do fork: processo %d, velocidade = %d\n",getpid(),velocidade);
+  printf("Antes do fork: processo %d, velocidade = %d\n",getpid(),speed);
 
   // Esvazia o printf, senão o filho copia o texto que ainda não saiu
   fflush(stdout);
 
-  filho = fork();
-  if(filho==-1){
+  child = fork();
+  if(child==-1){
     perror("fork");
     return 1;
   }
 
-  if(filho==0){
-    velocidade = 50;
-    printf("Filho: processo %d, meu pai é %d, velocidade = %d\n",getpid(),getppid(),velocidade);
+  if(child==0){
+    speed = 50;
+    printf("Filho: processo %d, meu pai é %d, velocidade = %d\n",getpid(),getppid(),speed);
     return 0;
   }
 
   // Espera o filho terminar
-  waitpid(filho,NULL,0);
-  printf("Pai: processo %d, meu filho foi %d, velocidade = %d\n",getpid(),filho,velocidade);
+  waitpid(child,NULL,0);
+  printf("Pai: processo %d, meu filho foi %d, velocidade = %d\n",getpid(),child,speed);
 
   return 0;
 }

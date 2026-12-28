@@ -11,80 +11,80 @@
 #include <unistd.h>
 
 // Procura uma linha como "MemTotal: 8000000 kB". Retorna -1 se não encontrar
-long lerMemoria(char *campo){
-  char linha[256];
-  long valor = -1;
-  FILE *arquivo = fopen("/proc/meminfo","r");
+long read_memory(char *field){
+  char line[256];
+  long value = -1;
+  FILE *file = fopen("/proc/meminfo","r");
 
-  if(arquivo==NULL){
+  if(file==NULL){
     return -1;
   }
 
-  while(fgets(linha,sizeof(linha),arquivo)!=NULL){
-    if(strncmp(linha,campo,strlen(campo))==0){
-      sscanf(linha+strlen(campo),"%ld",&valor);
+  while(fgets(line,sizeof(line),file)!=NULL){
+    if(strncmp(line,field,strlen(field))==0){
+      sscanf(line+strlen(field),"%ld",&value);
       break;
     }
   }
-  fclose(arquivo);
+  fclose(file);
 
-  return valor;
+  return value;
 }
 
 // Cada processo tem uma pasta em /proc, e o nome dela é o numero do processo
-int contarProcessos(){
-  int qtd = 0;
-  struct dirent *item;
-  DIR *pasta = opendir("/proc");
+int count_processes(){
+  int count = 0;
+  struct dirent *entry;
+  DIR *directory = opendir("/proc");
 
-  if(pasta==NULL){
+  if(directory==NULL){
     return -1;
   }
 
-  while((item = readdir(pasta))!=NULL){
-    if(isdigit((unsigned char)item->d_name[0])){
-      qtd++;
+  while((entry = readdir(directory))!=NULL){
+    if(isdigit((unsigned char)entry->d_name[0])){
+      count++;
     }
   }
-  closedir(pasta);
+  closedir(directory);
 
-  return qtd;
+  return count;
 }
 
 int main() {
-  struct utsname sistema;
-  double segundos;
-  long total, livre;
-  int minutos;
-  FILE *arquivo;
+  struct utsname system_info;
+  double seconds;
+  long total, available;
+  int minutes;
+  FILE *file;
 
-  if(uname(&sistema)==-1){
+  if(uname(&system_info)==-1){
     perror("uname");
     return 1;
   }
-  printf("Sistema: %s %s\n",sistema.sysname,sistema.release);
-  printf("Arquitetura: %s\n",sistema.machine);
+  printf("Sistema: %s %s\n",system_info.sysname,system_info.release);
+  printf("Arquitetura: %s\n",system_info.machine);
   printf("CPUs disponiveis: %ld\n",sysconf(_SC_NPROCESSORS_ONLN));
   printf("Tamanho da pagina de memória: %ld bytes\n",sysconf(_SC_PAGESIZE));
 
-  total = lerMemoria("MemTotal:");
-  livre = lerMemoria("MemAvailable:");
-  if(total==-1 || livre==-1){
+  total = read_memory("MemTotal:");
+  available = read_memory("MemAvailable:");
+  if(total==-1 || available==-1){
     printf("Error: Não foi possivel ler /proc/meminfo\n");
     return 1;
   }
-  printf("Memória: %ld MB, com %ld MB disponiveis\n",total/1024,livre/1024);
+  printf("Memória: %ld MB, com %ld MB disponiveis\n",total/1024,available/1024);
 
-  arquivo = fopen("/proc/uptime","r");
-  if(arquivo==NULL || fscanf(arquivo,"%lf",&segundos)!=1){
+  file = fopen("/proc/uptime","r");
+  if(file==NULL || fscanf(file,"%lf",&seconds)!=1){
     printf("Error: Não foi possivel ler /proc/uptime\n");
     return 1;
   }
-  fclose(arquivo);
-  minutos = segundos/60;
-  printf("Ligado há: %d h e %d min\n",minutos/60,minutos%60);
+  fclose(file);
+  minutes = seconds/60;
+  printf("Ligado há: %d h e %d min\n",minutes/60,minutes%60);
 
-  printf("Processos: %d\n",contarProcessos());
+  printf("Processos: %d\n",count_processes());
 
   return 0;
 }

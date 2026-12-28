@@ -10,13 +10,13 @@
 #include <stdio.h>
 #include <time.h>
 
-#define VOLTAS 1000000
+#define ROUNDS 1000000
 
 // volatile obriga a ler e guardar na memória em toda volta
-volatile long contador = 0;
-pthread_mutex_t trava = PTHREAD_MUTEX_INITIALIZER;
+volatile long counter = 0;
+pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 
-double agora(){
+double now_ms(){
   struct timespec t;
 
   clock_gettime(CLOCK_MONOTONIC,&t);
@@ -24,52 +24,52 @@ double agora(){
 }
 
 // Errado de proposito, para mostrar o problema
-void *somarSemTrava(void *argumento){
+void *add_without_lock(void *argument){
 
-  (void)argumento;
-  for(int i=0;i<VOLTAS;i++){
-    contador = contador+1;
+  (void)argument;
+  for(int i=0;i<ROUNDS;i++){
+    counter = counter+1;
   }
 
   return NULL;
 }
 
-void *somarComTrava(void *argumento){
+void *add_with_lock(void *argument){
 
-  (void)argumento;
-  for(int i=0;i<VOLTAS;i++){
-    pthread_mutex_lock(&trava);
-    contador = contador+1;
-    pthread_mutex_unlock(&trava);
+  (void)argument;
+  for(int i=0;i<ROUNDS;i++){
+    pthread_mutex_lock(&lock);
+    counter = counter+1;
+    pthread_mutex_unlock(&lock);
   }
 
   return NULL;
 }
 
 // Retorna 0 se der certo
-int testar(char *nome, void *(*funcao)(void *)){
+int run_test(char *name, void *(*function)(void *)){
   pthread_t a, b;
-  double inicio = agora();
+  double start = now_ms();
 
-  contador = 0;
-  if(pthread_create(&a,NULL,funcao,NULL)!=0){
+  counter = 0;
+  if(pthread_create(&a,NULL,function,NULL)!=0){
     return 1;
   }
-  if(pthread_create(&b,NULL,funcao,NULL)!=0){
+  if(pthread_create(&b,NULL,function,NULL)!=0){
     pthread_join(a,NULL);
     return 1;
   }
   pthread_join(a,NULL);
   pthread_join(b,NULL);
 
-  printf("%s: %ld, faltaram %ld, em %.1f ms\n",nome,contador,2L*VOLTAS-contador,agora()-inicio);
+  printf("%s: %ld, faltaram %ld, em %.1f ms\n",name,counter,2L*ROUNDS-counter,now_ms()-start);
   return 0;
 }
 
 int main() {
-  printf("Resultado certo: %d\n",2*VOLTAS);
+  printf("Resultado certo: %d\n",2*ROUNDS);
 
-  if(testar("Sem mutex",somarSemTrava)!=0 || testar("Com mutex",somarComTrava)!=0){
+  if(run_test("Sem mutex",add_without_lock)!=0 || run_test("Com mutex",add_with_lock)!=0){
     printf("Error: Não foi possivel criar as threads\n");
     return 1;
   }

@@ -11,48 +11,48 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define QTD 5
+#define COUNT 5
 
 int main() {
-  int comum[QTD] = {0};
-  int *compartilhado;
-  pid_t filho;
+  int regular[COUNT] = {0};
+  int *shared;
+  pid_t child;
 
-  compartilhado = mmap(NULL,QTD*sizeof(int),PROT_READ|PROT_WRITE,MAP_SHARED|MAP_ANONYMOUS,-1,0);
-  if(compartilhado==MAP_FAILED){
+  shared = mmap(NULL,COUNT*sizeof(int),PROT_READ|PROT_WRITE,MAP_SHARED|MAP_ANONYMOUS,-1,0);
+  if(shared==MAP_FAILED){
     perror("mmap");
     return 1;
   }
 
-  filho = fork();
-  if(filho==-1){
+  child = fork();
+  if(child==-1){
     perror("fork");
     return 1;
   }
 
   // O filho escreve os mesmos valores nos dois vetores
-  if(filho==0){
-    for(int i=0;i<QTD;i++){
-      comum[i] = (i+1)*10;
-      compartilhado[i] = (i+1)*10;
+  if(child==0){
+    for(int i=0;i<COUNT;i++){
+      regular[i] = (i+1)*10;
+      shared[i] = (i+1)*10;
     }
     _exit(0);
   }
 
-  waitpid(filho,NULL,0);
+  waitpid(child,NULL,0);
 
   printf("O filho escreveu 10 20 30 40 50 nos dois vetores. O pai vê:\n");
   printf("Vetor comum:         ");
-  for(int i=0;i<QTD;i++){
-    printf("%d ",comum[i]);
+  for(int i=0;i<COUNT;i++){
+    printf("%d ",regular[i]);
   }
   printf("\nVetor compartilhado: ");
-  for(int i=0;i<QTD;i++){
-    printf("%d ",compartilhado[i]);
+  for(int i=0;i<COUNT;i++){
+    printf("%d ",shared[i]);
   }
   printf("\n");
 
-  munmap(compartilhado,QTD*sizeof(int));
+  munmap(shared,COUNT*sizeof(int));
 
   return 0;
 }
