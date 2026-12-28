@@ -93,6 +93,18 @@ O sistema organiza os blocos do disco em arquivos e pastas, e controla quem pode
 | [Alocação de blocos](06_Sistemas_Arquivos/02_BlockAllocation.c) | Simulador | Contígua, encadeada (FAT) e com i-node |
 | [Controle de acesso](06_Sistemas_Arquivos/03_AccessControl.c) | Simulador | Permissões do Unix e lista de acesso (ACL) |
 
+## 7. Labs
+
+Programas maiores, que juntam os assuntos das outras pastas. Cada lab tem a sua pasta, com um README que explica como testar e o que a saída significa.
+
+| Lab | Usa | O que faz |
+|---|---|---|
+| [1. Mini shell](07_Labs/Lab1_Shell) | Processos e pipes | Um terminal que executa programas, com `cd`, pipe, redirecionamento e `&` |
+| [2. Jantar dos filósofos](07_Labs/Lab2_Philosophers) | Threads e deadlocks | Uma forma que trava e duas soluções, com as mesmas medidas |
+| [3. malloc e free](07_Labs/Lab3_Malloc) | Memória | Um `malloc` próprio, comparado com o do sistema |
+| [4. Mini sistema de arquivos](07_Labs/Lab4_FileSystem) | Arquivos | Arquivos e pastas, com i-nodes, dentro de um arquivo que faz o papel do disco |
+| [5. Escalonador de um robô](07_Labs/Lab5_RobotScheduler) | Escalonamento | Simulador de tarefas com prazo, com inversão de prioridade |
+
 ## Como executar
 
 É preciso ter o Linux com o `gcc` instalado. Entre na pasta, compile e execute:
@@ -104,6 +116,14 @@ gcc 01_Fork.c -o fork -pthread -lm
 ```
 
 O `-pthread` é para os programas com threads, e o `-lm` é para os que usam funções matemáticas. Nos outros eles não atrapalham.
+
+Os labs têm vários arquivos, então usam o `make`, que lê o `Makefile` da pasta:
+
+```bash
+cd 07_Labs/Lab1_Shell
+make
+./shell
+```
 
 Nos programas com threads, a ordem das mensagens e os tempos podem mudar a cada execução. Quem decide a ordem é o sistema operacional.
 
